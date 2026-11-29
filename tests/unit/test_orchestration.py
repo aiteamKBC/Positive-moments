@@ -997,3 +997,48 @@ def test_14_a_settled_duplicate_is_never_retried_on_a_later_cycle():
     assert runner.calls == []
     assert summary["graph_calls"] == 0
     assert summary["provider_calls"] == 0
+
+
+# --- Operations LMS matching step (app/attendance/lms_match_refresh.py) -----
+
+class RecordingMatcher:
+    def __init__(self, resolver):
+        self.resolver = resolver
+        self.calls = []
+
+    def refresh(self, date_from, date_to, lecture_ids=None):
+        self.calls.append((date_from, date_to, lecture_ids, self.resolver.calls))
+        return {"status": "COMPLETED", "lectures": 0}
+
+
+def _with_matcher(lectures, repository=None):
+    orchestrator = orchestrator_for(lectures, repository=repository)
+    orchestrator.lms_matching = RecordingMatcher(orchestrator.resolver)
+    return orchestrator
+
+
+def test_lms_decisions_are_saved_for_the_window_before_any_lecture_is_resolved():
+    lecture = ScriptedLecture("a", [CALCULATE_ENGAGEMENT])
+    repository = RecordingRunRepository()
+    orchestrator = _with_matcher([lecture], repository)
+    outcome = orchestrator.run_window(None, TARGET, lookback_days=3, lecture_ids=["a"])
+    (date_from, date_to, scope, resolved_before), = orchestrator.lms_matching.calls
+    assert (date_from, date_to, scope) == (date(2026, 9, 14), TARGET, ["a"])
+    assert resolved_before == 0
+    assert outcome["lms_matching"]["status"] == "COMPLETED"
+    assert repository.finished[0]["metadata"]["lms_matching"]["status"] == "COMPLETED"
+
+
+def test_a_dry_run_never_saves_lms_decisions():
+    lecture = ScriptedLecture("a", [CALCULATE_ENGAGEMENT])
+    orchestrator = _with_matcher([lecture])
+    outcome = orchestrator.run_window(None, TARGET, dry_run=True)
+    assert orchestrator.lms_matching.calls == [] and "lms_matching" not in outcome
+
+
+def test_without_the_matcher_the_run_summary_is_unchanged():
+    lecture = ScriptedLecture("a", [CALCULATE_ENGAGEMENT])
+    repository = RecordingRunRepository()
+    outcome = orchestrator_for([lecture], repository=repository).run_window(None, TARGET)
+    assert "lms_matching" not in outcome
+    assert repository.finished[0]["metadata"]["lms_matching"] is None

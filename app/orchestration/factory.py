@@ -124,7 +124,13 @@ def build_orchestrator(settings, *, dry_run: bool = False, allow_graph: bool = T
         run_repository=None if dry_run else PipelineRunRepository(),
         lock_manager=NullLockManager() if dry_run else LectureLockManager(),
         cycle_lock=NullCycleLock() if dry_run else SchedulerCycleLock(),
-        preflight=preflight, discovery_service=discovery, max_passes=max_passes)
+        preflight=preflight, discovery_service=discovery, max_passes=max_passes,
+        lms_matching=None if dry_run else _operations_lms_matching(settings))
+
+
+def _operations_lms_matching(settings):
+    from app.attendance.lms_match_refresh import OperationsLmsMatching
+    return OperationsLmsMatching.from_settings(settings)
 
 
 def build_scheduler(settings, *, config: SchedulerConfig | None = None,

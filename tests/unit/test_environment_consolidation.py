@@ -539,12 +539,18 @@ def test_production_layout_refuses_only_the_genuine_changes(prod, capsys):
     assert run(prod, "plan", probe=real_probe) == consolidate.EXIT_REFUSED
     out = capsys.readouterr().out
     refused = _refusals(out)
-    assert len(refused) == 3, refused
+    assert len(refused) == 7, refused
     assert any(r.startswith("REFUSED: MISSING positive-moments:DJANGO_SECRET_KEY: absent today and after "
                             "consolidation (the running process does not have it either") for r in refused)
     for unit in ("positive-moments-scheduler", "positive-moments-backfill"):
         assert any(r.startswith(f"REFUSED: CHANGE {unit}:LMS_DATABASE_URL: unset -> set changes what") and
                    "settings.lms_database_url" in r for r in refused)
+    # Settings reads the Publisher's test-programme list (Operations LMS matching, 2026-11-29):
+    # in the old per-unit layout only the Publisher had it, so every QA unit newly sees it.
+    for unit in ("positive-moments", "positive-moments-media", "positive-moments-scheduler",
+                 "positive-moments-backfill"):
+        assert any(r.startswith(f"REFUSED: CHANGE {unit}:PUBLISHER_LMS_TEST_PROGRAMMES: unset -> set") and
+                   "settings.lms_test_programmes" in r for r in refused), unit
     # Harmless: blank RECORDING_LINK_SEARCH_REGION equals the default; proven, not assumed.
     assert "positive-moments-scheduler:RECORDING_LINK_SEARCH_REGION: unset -> set, VERIFIED no effect" in out
     # The false positives of the deployed version are now harmless visibility, listed by name.
@@ -572,6 +578,9 @@ def test_keep_unset_preserves_every_units_exact_configuration_through_apply_and_
     args = ["--keep-unset", "positive-moments-scheduler:LMS_DATABASE_URL",
             "--keep-unset", "positive-moments-backfill:LMS_DATABASE_URL",
             "--accept-missing", "positive-moments:DJANGO_SECRET_KEY"]
+    for unit in ("positive-moments", "positive-moments-media", "positive-moments-scheduler",
+                 "positive-moments-backfill"):
+        args += ["--keep-unset", f"{unit}:PUBLISHER_LMS_TEST_PROGRAMMES"]
     assert run(prod, "apply", *args, probe=real_probe) == consolidate.EXIT_OK
     out = capsys.readouterr().out
     assert "VERDICT: READY" in out and "APPLIED" in out and SECRET not in out and "postgresql://" not in out

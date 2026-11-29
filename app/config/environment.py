@@ -114,6 +114,7 @@ SETTINGS_CORE_VARIABLES = frozenset({
     "APTEM_DATABASE_URL", "DATABASE_URL", "KBC_LECTURE_CALENDAR_USER_UPN", "LMS_DATABASE_URL",
     "MICROSOFT_GRAPH_BASE_URL", "MICROSOFT_GRAPH_CLIENT_ID", "MICROSOFT_GRAPH_CLIENT_SECRET",
     "MICROSOFT_GRAPH_SCOPE", "MICROSOFT_GRAPH_TENANT_ID",
+    "PUBLISHER_LMS_TEST_PROGRAMMES",
     "QA_MODEL_API_KEY", "QA_MODEL_BASE_URL", "QA_MODEL_NAME",
     "RECORDING_FULL_MIN_EXPECTED_DURATION_RATIO", "RECORDING_LINK_CREATE_ORG_LINKS",
     "RECORDING_LINK_MODE", "RECORDING_LINK_SEARCH_REGION",
@@ -134,7 +135,7 @@ QA_CORE_VARIABLES = SETTINGS_CORE_VARIABLES | MEDIA_VARIABLES     # every name S
 SETTINGS_CORE_FIELDS = frozenset({
     "database_url", "aptem_database_url", "graph_tenant_id", "graph_client_id",
     "graph_client_secret", "graph_scope", "graph_base_url", "calendar_user_upn",
-    "lms_database_url", "qa_model_api_key", "qa_model_name", "qa_model_base_url",
+    "lms_database_url", "lms_test_programmes", "qa_model_api_key", "qa_model_name", "qa_model_base_url",
     "recording_link_mode", "recording_link_search_region", "recording_link_create_org_links",
     "recording_full_min_expected_duration_ratio", "recording_short_fragment_max_expected_ratio",
     "recording_size_dominance_ratio",

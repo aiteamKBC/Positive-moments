@@ -120,7 +120,8 @@ class PipelineOrchestrator:
                  lock_manager=None, cycle_lock=None, preflight=None,
                  discovery_service=None,
                  max_passes: int = DEFAULT_MAX_PASSES,
-                 orchestration_version: str = ORCHESTRATION_VERSION):
+                 orchestration_version: str = ORCHESTRATION_VERSION,
+                 lms_matching=None):
         self.resolver = resolver
         self.runner = runner
         self.run_repository = run_repository
@@ -130,6 +131,9 @@ class PipelineOrchestrator:
         self.discovery_service = discovery_service
         self.max_passes = max_passes
         self.orchestration_version = orchestration_version
+        # Optional (app/attendance/lms_match_refresh.py): saves the existing LMS
+        # matcher's decisions for the window so LMS attendance can read them.
+        self.lms_matching = lms_matching
         # Replaced at the start of every cycle (see `_run_window`).
         self._provider_circuit = ProviderCircuit()
         self.log = logging.getLogger(__name__)
@@ -243,6 +247,11 @@ class PipelineOrchestrator:
                 connection, aptem_connection, aptem_connection_factory, window,
                 summary)
 
+        # -- 2b. save LMS match decisions (attendance reads only saved ones) --
+        if self.lms_matching is not None and not dry_run:
+            summary["lms_matching"] = self.lms_matching.refresh(
+                window_start, target_date, lecture_ids)
+
         # -- 3..6. resolve, act, resolve again -------------------------------
         states = self._resolve_window(connection, window, lecture_ids)
         summary["initial"] = _snapshot(states)
@@ -323,7 +332,8 @@ class PipelineOrchestrator:
                 metadata={"passes": summary["passes"],
                           "idempotent": summary["idempotent"],
                           "day_stages": summary["day_stages"],
-                          "provider_circuit": summary["provider_circuit"]})
+                          "provider_circuit": summary["provider_circuit"],
+                          "lms_matching": summary.get("lms_matching")})
         return summary
 
     # -- the pass loop ------------------------------------------------------
